@@ -40,13 +40,18 @@ The type is real fonts, pre-rendered into a grayscale bitmap atlas so the
 program needs no font engine at runtime. Masthead, headlines, strip
 values and scene display numbers are **Liberation Serif Bold**; body,
 labels, kickers, chips, tags, briefs, ticker, footer and map are
-**Noto Sans Condensed** (regular + bold). Both families are SIL OFL 1.1.
-The atlas covers 100 glyphs (printable ASCII plus ° · á – →); Noto
-Condensed has no U+2192 arrow, so that one glyph falls back to Liberation
-Sans of the same weight. The atlas is `font-atlas.bin` (concatenated
-cropped glyph bitmaps, master cap height 120 px) plus `font-atlas.json`
-(one compact line mapping each character to its advance, offset and
-bitmap slice). Regenerate it with:
+**DejaVu Sans** (regular + bold, free licence). The small text used to
+be Noto Sans Condensed, but its narrow letterforms made the small text
+look cramped and hard to read ("dempet"); DejaVu's space is ~50% wider
+and its letterforms ~25% wider at the same cap height, so word gaps
+stay visible. Small text sizes were re-fit for the wider face (lead
+summary 8.5px, small summary 7px, briefs 7px) and the briefs' tags are
+glued to the last line — never alone on a new line. The atlas covers
+100 glyphs (printable ASCII plus ° · á – →); DejaVu Sans has all of
+them, so no fallback glyph is used. The atlas is `font-atlas.bin`
+(concatenated cropped glyph bitmaps, master cap height 120 px) plus
+`font-atlas.json` (one compact line mapping each character to its
+advance, offset and bitmap slice). Regenerate it with:
 
 ```sh
 python3 tools/build-font-atlas.py
@@ -73,6 +78,29 @@ MAKEFUN_OUTPUT_DIR=out node main.ts
   footer claim matches the stories kept.
 - Per-story sources are printed on the page itself (source line + tag on
   every card: OFFICIAL / CONFIRMED / REPORTED / CLAIM).
+
+## Scene round (v3)
+
+After the detector pass the 15 event scenes were enriched (sunset sky,
+ships and contrails for the F-16; night skyline, church dome and candles
+for Kyiv; more houses, pines and smoke for Papua; grid, dots and arrow
+for the markets; five bars for jobs; five columns, pediment and flag for
+the RBI; a third chimney, smoke, windows and door for Sarov — the block
+was also extended down so the white SAROV label sits fully on it; a
+second peak, lava drips and layered ash for Shiveluch; court columns,
+finial, pan rims and gavel for Yoon; cell window, light shaft, second
+bar, padlock and floor band for Bolton; clouds, waves, figures, a
+distant boat and a lifebuoy for Tunisia; a second plane, a second and
+third building, windows and more leaflets for Havana; sun, cloud, snow
+patch, ridge, pines and cabin for Austria; crescent, twelve stars,
+fimbriation lines and a shadow strip for Uzbekistan; sun rays, haze, a
+thermometer, Opera House sails, skyline and Sydney Tower for Sydney).
+Every new foreground element is registered with
+`auditRect('scene-shape', ...)` and `tools/check-text-layout.py` flags
+any text coming within 2 px of one; shapes that pass behind text or
+chips by design (the Sarov block, the Austria mountain, the Yoon pole
+and beam, the Havana plane, the Uzbekistan stripes, the Bolton bars)
+are deliberately not registered.
 
 ## Limitations
 

@@ -10,7 +10,9 @@ and verifies the whole page:
   (b) OVERLAP: no text ink box overlaps another text box, a chip, a
       card border, a strip box, or the DATE CHECK box border.
   (c) SPACING: ink gaps between adjacent glyphs are consistent within
-      a line (intra-word and word gaps separately).
+      a line (intra-word and word gaps separately), and every word gap
+      keeps >=1px of clear paper (a gap of 0 or less means the words
+      touch/merge — the "dempet" complaint).
   (d) GLYPH PLACEMENT: glyphs that should share an ink top/bottom
       (cap-height glyphs, baseline-sitting glyphs) actually do, within
       1 px; vector arrows sit centred on the cap height.
@@ -164,6 +166,19 @@ def main():
     for r in rects:
         rects_by_section[r['section']].append(r)
     for t, b in boxes:
+        # Text fully inside an opaque chip/tag in the same section:
+        # chips and tags are drawn AFTER the scene and are opaque, so
+        # they hide any scene shape behind the text; the shape is not
+        # visible there and cannot collide with the text. (The chip's
+        # own padding guarantees the clearance.) Such text is exempt
+        # from the scene-shape rule below — but NOT from the chip rule
+        # (a label crossing its own chip edge is still a real
+        # collision, checked in the 'chip' branch).
+        on_chip = any(
+            inside(b, (c['x'], c['y'], c['x'] + c['w'], c['y'] + c['h']),
+                   inset=0)
+            for c in rects_by_section.get(t['section'], [])
+            if c['label'] in ('chip', 'tag', 'legend-chip'))
         for r in rects_by_section.get(t['section'], []):
             rb = (r['x'], r['y'], r['x'] + r['w'], r['y'] + r['h'])
             label = r['label']
@@ -188,6 +203,22 @@ def main():
                     flag('OVERLAP',
                          f"{t['section']} {t['str'][:30]!r} box={b} "
                          f"outside {label} {rb}")
+            elif label == 'scene-shape':
+                # New scene artwork must stay 2px clear of every text
+                # element in the same section. The rect is inflated by
+                # 2px on all sides; any intersection is a real touch.
+                # (Shapes that pass behind text/chips by design — the
+                # Sarov block, the Austria mountain, the Yoon pole and
+                # beam, the Havana plane, the Uzbekistan stripes, the
+                # Bolton bars — are deliberately NOT registered.)
+                # Text on a chip/tag is exempt (see on_chip above).
+                if on_chip:
+                    continue
+                rb2 = (rb[0] - 2, rb[1] - 2, rb[2] + 2, rb[3] + 2)
+                if intersects(b, rb2):
+                    flag('OVERLAP',
+                         f"{t['section']} {t['str'][:30]!r} box={b} "
+                         f"within 2px of scene-shape {rb}")
     # Strip text: each element must be inside some strip-box.
     strip_boxes = [(r['x'], r['y'], r['x'] + r['w'], r['y'] + r['h'])
                    for r in rects if r['label'] == 'strip-box']
@@ -251,7 +282,17 @@ def main():
                          f"between {ca!r} and {cb!r} x={px:.1f} "
                          f"gap={gap}px median={med_intra:.1f}px")
             else:
-                if abs(gap - med_word) > TOL_GAP_WORD:
+                # Word-gap floor (added for the DejaVu small-text round):
+                # a word gap under 1px of clear paper means the words
+                # touch or merge — the "dempet" complaint. The median
+                # rule below would not catch it when the whole line is
+                # tight, so the floor is absolute.
+                if gap < 1:
+                    flag('SPACING',
+                         f"{t['section']} {t['str'][:40]!r} merged word gap "
+                         f"between {ca!r} and {cb!r} x={px:.1f} "
+                         f"gap={gap}px (needs >=1px clear paper)")
+                elif abs(gap - med_word) > TOL_GAP_WORD:
                     flag('SPACING',
                          f"{t['section']} {t['str'][:40]!r} word gap "
                          f"between {ca!r} and {cb!r} x={px:.1f} "

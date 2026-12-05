@@ -4,16 +4,21 @@
 Renders real fonts into grayscale bitmap glyphs at a master cap height of
 120 px. Deterministic: same fonts in, same files out.
 
-Fonts (all SIL OFL, already on this machine):
+Fonts (serifBold SIL OFL 1.1; sans/sansBold DejaVu licence, free,
+Bitstream Vera-derived — already on this machine):
   serifBold: /usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf
              (SIL OFL 1.1) — masthead, headlines, strip values, scene numbers
-  sans:      /usr/share/fonts/truetype/noto/NotoSans-Condensed.ttf
-             (SIL OFL) — body, labels, kickers, chips, tags, briefs, ticker
-  sansBold:  /usr/share/fonts/truetype/noto/NotoSans-CondensedBold.ttf
-             (SIL OFL) — bold sans
-  fallback for a glyph missing from a variant (Noto Condensed has no
-  U+2192 RIGHTWARDS ARROW): Liberation Sans regular/bold, same weight,
-  rendered at the same em size.
+  sans:      /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+             — body, labels, kickers, chips, tags, briefs, ticker
+  sansBold:  /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+             — bold sans
+  Body text moved from Noto Sans Condensed to DejaVu Sans 6 Dec 2026:
+  the condensed face's narrow advances + tiny space made small text
+  look cramped ("dempet") and hard to read; DejaVu's space is ~50%
+  wider and its letterforms ~25% wider at the same cap height, so
+  word gaps stay visible. Fallback for a glyph missing from a variant
+  (unused now — DejaVu covers all 100 chars): Liberation Sans
+  regular/bold, same weight, rendered at the same em size.
 
 Charset: printable ASCII (0x20-0x7E) plus degree, middle dot, a-acute,
 en dash, rightwards arrow = 100 characters.
@@ -44,18 +49,20 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 FONTS = {
     "serifBold": "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf",
-    "sans": "/usr/share/fonts/truetype/noto/NotoSans-Condensed.ttf",
-    "sansBold": "/usr/share/fonts/truetype/noto/NotoSans-CondensedBold.ttf",
+    "sans": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "sansBold": "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
 }
 FALLBACK = {
     "sans": "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
     "sansBold": "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
 }
 # Measured cap-height / em ratios (render 'H' at em 200, ink height / 200).
-CAP_RATIO = {"serifBold": 0.655, "sans": 0.72, "sansBold": 0.72}
+# DejaVu Sans cap height 146/200 = 0.73 (verified 6 Dec 2026).
+CAP_RATIO = {"serifBold": 0.655, "sans": 0.73, "sansBold": 0.73}
 # Glyphs known missing from a variant (verified against the cmap with
-# fontTools 4.46.0, 5 Dec 2026). Used when fontTools is unavailable.
-KNOWN_MISSING = {"sans": {"\u2192"}, "sansBold": {"\u2192"}}
+# fontTools 4.46.0). DejaVu covers all 100 chars, so this is empty now;
+# used only when fontTools is unavailable.
+KNOWN_MISSING = {}
 MASTER = 120
 CHARS = [chr(c) for c in range(0x20, 0x7F)] + ["\u00b0", "\u00b7", "\u00e1", "\u2013", "\u2192"]
 

@@ -28,11 +28,29 @@ and Trump said the jet "may have been hit".
 ## How it works
 
 `main.ts` (Node 22, standard library only) reads `stories.json`, draws the
-whole page onto a 1024×1024 RGB canvas with its own hand-built stroke font
-and PNG encoder — no network, no clock, no randomness, no external fonts
-or images — and writes `/output/entry.png` (or `$MAKEFUN_OUTPUT_DIR/entry.png`).
+whole page onto a 1024×1024 RGB canvas with its own PNG encoder and a
+bitmap font atlas — no network, no clock, no randomness, no external
+images — and writes `/output/entry.png` (or `$MAKEFUN_OUTPUT_DIR/entry.png`).
 All 15 scenes and the world map are drawn in code from flat shapes. Two
 runs produce byte-identical output.
+
+## Fonts
+
+The type is real fonts, pre-rendered into a grayscale bitmap atlas so the
+program needs no font engine at runtime. Masthead, headlines, strip
+values and scene display numbers are **Liberation Serif Bold**; body,
+labels, kickers, chips, tags, briefs, ticker, footer and map are
+**Noto Sans Condensed** (regular + bold). Both families are SIL OFL 1.1.
+The atlas covers 100 glyphs (printable ASCII plus ° · á – →); Noto
+Condensed has no U+2192 arrow, so that one glyph falls back to Liberation
+Sans of the same weight. The atlas is `font-atlas.bin` (concatenated
+cropped glyph bitmaps, master cap height 120 px) plus `font-atlas.json`
+(one compact line mapping each character to its advance, offset and
+bitmap slice). Regenerate it with:
+
+```sh
+python3 tools/build-font-atlas.py
+```
 
 ## Run it
 
@@ -44,9 +62,13 @@ MAKEFUN_OUTPUT_DIR=out node main.ts
 
 - Rendered twice locally; both runs byte-identical, 1024×1024, well under
   the 1 MiB limit.
-- Render inspected visually: every headline legible, no overlapping text,
-  no truncated lines, digits 0–9 and lowercase t/f/a/r/e/s checked on a
-  glyph test sheet before the page was drawn.
+- Render inspected visually at full size, in crops, and at a 300 px
+  downscale: every headline legible, no overlapping text, no truncated
+  lines, all 40 stories present, and the three overlap defects found in
+  the first version (card 3 "69 hurt", card 13 duplicate "MONTHS", card 14
+  kicker) are fixed. The font swap was checked against the rank-1
+  reference side by side: the type is now solid serif/sans, not the
+  hollow hand-built stroke font of the first version.
 - Map pins match stories 1–15; header count 40 = 15 drawn + 25 in brief;
   footer claim matches the stories kept.
 - Per-story sources are printed on the page itself (source line + tag on
@@ -54,9 +76,9 @@ MAKEFUN_OUTPUT_DIR=out node main.ts
 
 ## Limitations
 
-- The masthead and headlines use a hand-built stroke font, so the serif
-  look of a real newspaper is approximated with a heavy grotesque, not
-  true serif letterforms.
+- The type comes from a fixed 100-glyph bitmap atlas (printable ASCII
+  plus ° · á – →). A character outside that set cannot be drawn; the
+  atlas would need to be regenerated with it added.
 - The world map is a simplified equirectangular outline; pin positions are
   approximate by latitude/longitude. Pins 4 and 9 both sit in Seoul and
   pins 5 and 10 both sit near Washington, so each pair is offset slightly
